@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OnlineCourses.Common/OnlineCourses.Common.csproj" />
+  <Project Path="OnlineCourses.Console/OnlineCourses.Console.csproj" />
+</Solution>
