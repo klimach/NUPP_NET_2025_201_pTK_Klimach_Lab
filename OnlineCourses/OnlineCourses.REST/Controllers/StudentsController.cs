@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OnlineCourses.Infrastructure;
@@ -10,6 +11,7 @@ namespace OnlineCourses.REST.Controllers;
 
 [ApiController]
 [Route("api/students")]
+[Authorize]
 [Produces("application/json")]
 public class StudentsController : ControllerBase
 {
@@ -24,9 +26,12 @@ public class StudentsController : ControllerBase
         _context = context;
     }
 
-    // GET /api/students
+    // GET /api/students — лише Admin або Instructor
     [HttpGet]
+    [Authorize(Roles = Roles.Admin + "," + Roles.Instructor)]
     [ProducesResponseType(typeof(IEnumerable<StudentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<IEnumerable<StudentDto>>> GetAll([FromQuery] int? page, [FromQuery] int? pageSize)
     {
         var query = _context.Students.AsNoTracking().Include(s => s.Profile);
@@ -57,10 +62,12 @@ public class StudentsController : ControllerBase
         return Ok(student.ToDto());
     }
 
-    // POST /api/students
+    // POST /api/students — створює запис студента; будь-який авторизований користувач
     [HttpPost]
+    [Authorize]
     [ProducesResponseType(typeof(StudentDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<StudentDto>> Create([FromBody] StudentCreateDto dto)
     {
@@ -98,9 +105,12 @@ public class StudentsController : ControllerBase
         return NoContent();
     }
 
-    // DELETE /api/students/{id}
+    // DELETE /api/students/{id} — лише Admin
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id)
     {

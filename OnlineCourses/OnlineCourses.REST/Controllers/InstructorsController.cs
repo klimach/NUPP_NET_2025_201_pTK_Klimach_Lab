@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OnlineCourses.Infrastructure.Models;
 using OnlineCourses.Infrastructure.Services;
@@ -18,8 +19,9 @@ public class InstructorsController : ControllerBase
         _service = service;
     }
 
-    // GET /api/instructors
+    // GET /api/instructors — публічно (список викладачів видно всім)
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<InstructorDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<InstructorDto>>> GetAll([FromQuery] int? page, [FromQuery] int? pageSize)
     {
@@ -34,8 +36,9 @@ public class InstructorsController : ControllerBase
         return Ok(all.Select(m => m.ToDto()));
     }
 
-    // GET /api/instructors/{id}
+    // GET /api/instructors/{id} — публічно
     [HttpGet("{id:int}", Name = "GetInstructorById")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(InstructorDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<InstructorDto>> GetById(int id)
@@ -45,10 +48,13 @@ public class InstructorsController : ControllerBase
         return Ok(model.ToDto());
     }
 
-    // POST /api/instructors
+    // POST /api/instructors — лише Admin
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(typeof(InstructorDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<InstructorDto>> Create([FromBody] InstructorCreateDto dto)
     {
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
@@ -60,10 +66,13 @@ public class InstructorsController : ControllerBase
         return CreatedAtRoute("GetInstructorById", new { id = model.Id }, model.ToDto());
     }
 
-    // PUT /api/instructors/{id}
+    // PUT /api/instructors/{id} — Admin або Instructor
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin + "," + Roles.Instructor)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, [FromBody] InstructorUpdateDto dto)
     {
@@ -81,9 +90,12 @@ public class InstructorsController : ControllerBase
         return NoContent();
     }
 
-    // DELETE /api/instructors/{id}
+    // DELETE /api/instructors/{id} — лише Admin
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id)
     {

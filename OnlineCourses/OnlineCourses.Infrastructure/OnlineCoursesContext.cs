@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OnlineCourses.Infrastructure.Models;
 
 namespace OnlineCourses.Infrastructure;
 
-public class OnlineCoursesContext : DbContext
+public class OnlineCoursesContext : IdentityDbContext<ApplicationUser>
 {
     public DbSet<CourseModel> Courses => Set<CourseModel>();
     public DbSet<OnlineCourseModel> OnlineCourses => Set<OnlineCourseModel>();
@@ -40,6 +41,9 @@ public class OnlineCoursesContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // ASP.NET Core Identity таблиці (AspNetUsers, AspNetRoles тощо)
+        base.OnModelCreating(modelBuilder);
+
         // ------------------------------------------------------------
         // Table-per-Type (TPT) inheritance: Course -> OnlineCourse / OfflineCourse
         // ------------------------------------------------------------

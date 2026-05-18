@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OnlineCourses.Infrastructure;
@@ -24,8 +25,9 @@ public class OnlineCoursesController : ControllerBase
         _context = context;
     }
 
-    // GET /api/online-courses
+    // GET /api/online-courses — публічний каталог
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<OnlineCourseDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<OnlineCourseDto>>> GetAll([FromQuery] int? page, [FromQuery] int? pageSize)
     {
@@ -42,8 +44,9 @@ public class OnlineCoursesController : ControllerBase
         return Ok(all.Select(m => m.ToDto()));
     }
 
-    // GET /api/online-courses/{id}
+    // GET /api/online-courses/{id} — публічно
     [HttpGet("{id:int}", Name = "GetOnlineCourseById")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(OnlineCourseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OnlineCourseDto>> GetById(int id)
@@ -57,10 +60,13 @@ public class OnlineCoursesController : ControllerBase
         return Ok(course.ToDto());
     }
 
-    // POST /api/online-courses
+    // POST /api/online-courses — лише Admin або Instructor можуть створювати курс
     [HttpPost]
+    [Authorize(Roles = Roles.Admin + "," + Roles.Instructor)]
     [ProducesResponseType(typeof(OnlineCourseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<OnlineCourseDto>> Create([FromBody] OnlineCourseCreateDto dto)
     {
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
@@ -78,10 +84,13 @@ public class OnlineCoursesController : ControllerBase
         return CreatedAtRoute("GetOnlineCourseById", new { id = model.Id }, model.ToDto());
     }
 
-    // PUT /api/online-courses/{id}
+    // PUT /api/online-courses/{id} — лише Admin або Instructor
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin + "," + Roles.Instructor)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, [FromBody] OnlineCourseUpdateDto dto)
     {
@@ -103,9 +112,12 @@ public class OnlineCoursesController : ControllerBase
         return NoContent();
     }
 
-    // DELETE /api/online-courses/{id}
+    // DELETE /api/online-courses/{id} — лише Admin
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id)
     {
