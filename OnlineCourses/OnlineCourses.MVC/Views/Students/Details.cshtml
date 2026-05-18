@@ -1,0 +1,54 @@
+@model OnlineCourses.Infrastructure.Models.StudentModel
+
+@{
+    ViewData["Title"] = "Деталі студента";
+}
+
+<h1>Студент</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(model => model.FirstName)</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(model => model.FirstName)</dd>
+
+    <dt class="col-sm-3">@Html.DisplayNameFor(model => model.LastName)</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(model => model.LastName)</dd>
+
+    <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Email)</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(model => model.Email)</dd>
+
+    <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Age)</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(model => model.Age)</dd>
+
+    <dt class="col-sm-3">Профіль</dt>
+    <dd class="col-sm-9">
+        @if (Model.Profile is not null)
+        {
+            <div>@Model.Profile.Bio</div>
+            <small class="text-muted">Зареєстровано: @Model.Profile.RegisteredAt.ToString("g")</small>
+        }
+        else
+        {
+            <em>профілю немає</em>
+        }
+    </dd>
+
+    <dt class="col-sm-3">Курси</dt>
+    <dd class="col-sm-9">
+        @if (Model.Enrollments.Any())
+        {
+            <ul>
+                @foreach (var e in Model.Enrollments)
+                {
+                    <li>@e.Course?.Title — прогрес @e.ProgressPercent%</li>
+                }
+            </ul>
+        }
+        else
+        {
+            <em>немає записів на курси</em>
+        }
+    </dd>
+</dl>
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Редагувати</a>
+<a asp-action="Index" class="btn btn-secondary">Назад</a>
