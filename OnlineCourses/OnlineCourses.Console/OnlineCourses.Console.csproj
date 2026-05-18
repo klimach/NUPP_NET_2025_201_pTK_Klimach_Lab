@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OnlineCourses.Common\OnlineCourses.Common.csproj" />
+    <ProjectReference Include="..\OnlineCourses.Infrastructure\OnlineCourses.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

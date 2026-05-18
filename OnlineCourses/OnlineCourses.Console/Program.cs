@@ -1,7 +1,12 @@
+using Microsoft.EntityFrameworkCore;
 using OnlineCourses.Common.Entities;
 using OnlineCourses.Common.Examples;
 using OnlineCourses.Common.Extensions;
 using OnlineCourses.Common.Services;
+using OnlineCourses.Infrastructure;
+using OnlineCourses.Infrastructure.Models;
+using OnlineCourses.Infrastructure.Repositories;
+using DbCrud = OnlineCourses.Infrastructure.Services;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
@@ -263,6 +268,133 @@ Console.WriteLine($"ManualResetEvent  -> розблоковано потоків
 
 var (reads, writes) = SynchronizationExamples.RunReaderWriterLockExample();
 Console.WriteLine($"ReaderWriterLock  -> читань = {reads}, записів = {writes}");
+
+// ============================================================
+// 19. Lab 3 — EF Core + SQLite: репозиторій + оновлений CRUD
+// ============================================================
+PrintSection("19. EF Core + SQLite: підготовка БД");
+
+var dbOptions = new DbContextOptionsBuilder<OnlineCoursesContext>()
+    .UseSqlite($"Data Source={OnlineCoursesContext.DefaultDatabasePath}")
+    .Options;
+
+await using (var db = new OnlineCoursesContext(dbOptions))
+{
+    // Гарантуємо, що БД існує та схема актуальна
+    await db.Database.MigrateAsync();
+
+    // Очищення для повторюваного запуску демо
+    db.Enrollments.RemoveRange(db.Enrollments);
+    db.OnlineCourses.RemoveRange(db.OnlineCourses);
+    db.OfflineCourses.RemoveRange(db.OfflineCourses);
+    db.Courses.RemoveRange(db.Courses);
+    db.StudentProfiles.RemoveRange(db.StudentProfiles);
+    db.Students.RemoveRange(db.Students);
+    db.Instructors.RemoveRange(db.Instructors);
+    await db.SaveChangesAsync();
+}
+
+await using (var db = new OnlineCoursesContext(dbOptions))
+{
+    // ----- Створення сервісів через репозиторій -----
+    var dbCourseService = new DbCrud.CrudServiceAsync<CourseModel>(new EfRepository<CourseModel>(db), db);
+    var dbStudentService = new DbCrud.CrudServiceAsync<StudentModel>(new EfRepository<StudentModel>(db), db);
+    var dbInstructorService = new DbCrud.CrudServiceAsync<InstructorModel>(new EfRepository<InstructorModel>(db), db);
+    var dbEnrollmentService = new DbCrud.CrudServiceAsync<EnrollmentModel>(new EfRepository<EnrollmentModel>(db), db);
+
+    PrintSection("20. Створення інструктора (1:N зв'язок)");
+    var instructor = new InstructorModel { FullName = "Сергій Литвин", Email = "lytvyn@nupp.edu.ua" };
+    await dbInstructorService.CreateAsync(instructor);
+    Console.WriteLine($"Інструктор створений: Id={instructor.Id}, {instructor.FullName}");
+
+    PrintSection("21. Створення курсів (TPT-наслідування, 1:N до Instructor)");
+    var onlineCourseDb = new OnlineCourseModel
+    {
+        Title = "C# для початківців",
+        Description = "Повний курс з основ C# та ООП",
+        DurationHours = 60,
+        Price = 1500m,
+        Platform = "Udemy",
+        VideoLessonsCount = 120,
+        HasCertificate = true,
+        InstructorId = instructor.Id
+    };
+    var offlineCourseDb = new OfflineCourseModel
+    {
+        Title = "Алгоритми та структури даних",
+        Description = "Очний курс з алгоритмів",
+        DurationHours = 40,
+        Price = 3000m,
+        Location = "НУПП, корпус А",
+        Schedule = "Щосереди 18:00–20:00",
+        RoomNumber = 305,
+        InstructorId = instructor.Id
+    };
+
+    await dbCourseService.CreateAsync(onlineCourseDb);
+    await dbCourseService.CreateAsync(offlineCourseDb);
+    Console.WriteLine($"OnlineCourse Id={onlineCourseDb.Id}, OfflineCourse Id={offlineCourseDb.Id}");
+
+    PrintSection("22. Створення студента + Profile (1:1)");
+    var studentDb = new StudentModel
+    {
+        FirstName = "Олексій",
+        LastName = "Петренко",
+        Email = $"o.petrenko.{Guid.NewGuid():N}@example.com",
+        Age = 22,
+        Profile = new StudentProfileModel
+        {
+            Bio = "Студент 3-го курсу, цікавиться .NET та хмарними технологіями.",
+            AvatarUrl = "https://example.com/avatar/petrenko.png",
+            RegisteredAt = DateTime.UtcNow
+        }
+    };
+    await dbStudentService.CreateAsync(studentDb);
+    Console.WriteLine($"Студент створений: Id={studentDb.Id}, ProfileId={studentDb.Profile!.Id}");
+
+    PrintSection("23. Запис студента на курси (N:N через Enrollment)");
+    await dbEnrollmentService.CreateAsync(new EnrollmentModel
+    {
+        StudentId = studentDb.Id,
+        CourseId = onlineCourseDb.Id,
+        EnrollmentDate = DateTime.UtcNow,
+        ProgressPercent = 25
+    });
+    await dbEnrollmentService.CreateAsync(new EnrollmentModel
+    {
+        StudentId = studentDb.Id,
+        CourseId = offlineCourseDb.Id,
+        EnrollmentDate = DateTime.UtcNow,
+        ProgressPercent = 0
+    });
+
+    PrintSection("24. Зчитування з БД через CRUD сервіс");
+    var allCourses = await dbCourseService.ReadAllAsync();
+    Console.WriteLine($"Всього курсів у БД: {allCourses.Count()}");
+
+    var readStudent = await dbStudentService.ReadAsync(studentDb.Id);
+    Console.WriteLine($"Знайдений студент: {readStudent?.FirstName} {readStudent?.LastName}");
+
+    // ----- Запит з усіма зв'язками через DbContext напряму -----
+    var studentWithRelations = await db.Students
+        .Include(s => s.Profile)
+        .Include(s => s.Enrollments).ThenInclude(e => e.Course).ThenInclude(c => c!.Instructor)
+        .FirstAsync(s => s.Id == studentDb.Id);
+
+    Console.WriteLine($"Профіль: {studentWithRelations.Profile?.Bio}");
+    Console.WriteLine($"Записів на курси: {studentWithRelations.Enrollments.Count}");
+    foreach (var e in studentWithRelations.Enrollments)
+        Console.WriteLine($"  * Курс «{e.Course?.Title}», інструктор: {e.Course?.Instructor?.FullName}, прогрес: {e.ProgressPercent}%");
+
+    PrintSection("25. Оновлення та видалення через CRUD сервіс");
+    readStudent!.Age = 23;
+    await dbStudentService.UpdateAsync(readStudent);
+    Console.WriteLine($"Оновлено вік студента: {(await dbStudentService.ReadAsync(studentDb.Id))?.Age}");
+
+    // Демонстрація пагінації по курсах
+    var dbPage1 = await dbCourseService.ReadAllAsync(page: 1, amount: 1);
+    Console.WriteLine($"Сторінка 1 (по 1 курсу): {dbPage1.Count()} запис(ів)");
+}
 
 PrintHeader("Демонстрацію завершено успішно!");
 
