@@ -30,6 +30,14 @@ public class Enrollment : IEntity
         OnEnrollmentChanged?.Invoke($"Студент {StudentId} записався на курс {CourseId} о {EnrollmentDate:g}");
     }
 
+    public static Enrollment CreateNew()
+    {
+        var rnd = Random.Shared;
+        var enrollment = new Enrollment(Guid.NewGuid(), Guid.NewGuid());
+        enrollment.ProgressPercent = rnd.Next(0, 101);
+        return enrollment;
+    }
+
     public void UpdateProgress(int progress)
     {
         if (progress < 0 || progress > 100)

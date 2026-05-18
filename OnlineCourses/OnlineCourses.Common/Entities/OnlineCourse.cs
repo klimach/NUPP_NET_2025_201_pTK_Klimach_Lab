@@ -19,6 +19,29 @@ public class OnlineCourse : Course
         HasCertificate = hasCertificate;
     }
 
+    private static readonly string[] _titles =
+    {
+        "C# для початківців", "Поглиблений .NET", "ASP.NET Core API", "Entity Framework Core",
+        "Алгоритми і структури даних", "Багатопотоковість у C#", "LINQ майстер-клас", "Unit-тестування"
+    };
+
+    private static readonly string[] _platforms = { "Udemy", "Coursera", "Prometheus", "EdX", "Pluralsight" };
+
+    public static OnlineCourse CreateNew()
+    {
+        var rnd = Random.Shared;
+        var title = _titles[rnd.Next(_titles.Length)];
+        var platform = _platforms[rnd.Next(_platforms.Length)];
+        return new OnlineCourse(
+            title: title,
+            description: $"Опис курсу «{title}» на платформі {platform}",
+            durationHours: rnd.Next(10, 200),
+            price: rnd.Next(500, 10_000),
+            platform: platform,
+            videoLessonsCount: rnd.Next(10, 300),
+            hasCertificate: rnd.Next(2) == 1);
+    }
+
     public void StartLearning()
     {
         Console.WriteLine($"Починаємо навчання на платформі {Platform}. Курс: {Title}. Уроків: {VideoLessonsCount}.");

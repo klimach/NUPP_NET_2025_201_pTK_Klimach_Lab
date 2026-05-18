@@ -1,4 +1,5 @@
 using OnlineCourses.Common.Entities;
+using OnlineCourses.Common.Examples;
 using OnlineCourses.Common.Extensions;
 using OnlineCourses.Common.Services;
 
@@ -169,6 +170,99 @@ newCourseService.Load(coursesFile);
 Console.WriteLine("\nПісля Load() — курси з файлу:");
 foreach (var c in newCourseService.ReadAll())
     Console.WriteLine($"  * {c}");
+
+// ============================================================
+// 15. Асинхронний CRUD сервіс + Parallel + CreateNew + статистика
+// ============================================================
+PrintSection("15. Async CRUD + Parallel: 1000+ студентів");
+
+const int totalToCreate = 1500;
+var asyncStudents = new CrudServiceAsync<Student>("students_generated.json");
+
+// паралельне створення з використанням статичного методу CreateNew()
+Parallel.For(0, totalToCreate, i =>
+{
+    var s = Student.CreateNew();
+    // CreateAsync — потокобезпечне, чекаємо результат
+    asyncStudents.CreateAsync(s).GetAwaiter().GetResult();
+});
+
+Console.WriteLine($"Створено елементів у сервісі: {(await asyncStudents.ReadAllAsync()).Count()}");
+
+// Статистика по числових полях (Age) — обчислюється паралельно через PLINQ
+var students = (await asyncStudents.ReadAllAsync()).ToList();
+int minAge = students.AsParallel().Min(s => s.Age);
+int maxAge = students.AsParallel().Max(s => s.Age);
+double avgAge = students.AsParallel().Average(s => s.Age);
+
+Console.WriteLine($"Вік студентів: min={minAge}, max={maxAge}, avg={avgAge:F2}");
+
+// Паралельне створення онлайн-курсів і статистика по ціні/тривалості
+var asyncCourses = new CrudServiceAsync<OnlineCourse>("courses_generated.json");
+Parallel.For(0, 1000, _ =>
+{
+    var c = OnlineCourse.CreateNew();
+    asyncCourses.CreateAsync(c).GetAwaiter().GetResult();
+});
+
+var coursesList = (await asyncCourses.ReadAllAsync()).ToList();
+Console.WriteLine($"Онлайн-курси: {coursesList.Count}");
+Console.WriteLine($"Ціна:        min={coursesList.Min(c => c.Price):C}, " +
+                  $"max={coursesList.Max(c => c.Price):C}, " +
+                  $"avg={coursesList.Average(c => c.Price):C}");
+Console.WriteLine($"Тривалість:  min={coursesList.Min(c => c.DurationHours)} год, " +
+                  $"max={coursesList.Max(c => c.DurationHours)} год, " +
+                  $"avg={coursesList.Average(c => c.DurationHours):F1} год");
+Console.WriteLine($"Відеоуроки:  min={coursesList.Min(c => c.VideoLessonsCount)}, " +
+                  $"max={coursesList.Max(c => c.VideoLessonsCount)}, " +
+                  $"avg={coursesList.Average(c => c.VideoLessonsCount):F1}");
+
+// Демонстрація IEnumerable<T> — сервіс можна перебирати у foreach
+int sampleCount = 0;
+foreach (var s in asyncStudents)
+{
+    if (++sampleCount > 3) break;
+    Console.WriteLine($"  foreach over service -> {s.GetFullName()}, вік {s.Age}");
+}
+
+// Демонстрація пагінації
+PrintSection("16. Пагінація (Async)");
+var page1 = await asyncStudents.ReadAllAsync(page: 1, amount: 5);
+Console.WriteLine("Сторінка 1 (5 елементів):");
+foreach (var s in page1) Console.WriteLine($"  * {s.GetFullName()}, {s.Age} р.");
+
+var page2 = await asyncStudents.ReadAllAsync(page: 2, amount: 5);
+Console.WriteLine("Сторінка 2 (5 елементів):");
+foreach (var s in page2) Console.WriteLine($"  * {s.GetFullName()}, {s.Age} р.");
+
+// Асинхронне збереження у файл (FilePath передано у конструкторі)
+PrintSection("17. SaveAsync у файл");
+var saved1 = await asyncStudents.SaveAsync();
+var saved2 = await asyncCourses.SaveAsync();
+Console.WriteLine($"students_generated.json збережено: {saved1}");
+Console.WriteLine($"courses_generated.json  збережено: {saved2}");
+
+// ============================================================
+// 18. Примітиви синхронізації
+// ============================================================
+PrintSection("18. Примітиви синхронізації");
+
+Console.WriteLine($"lock              -> лічильник = {SynchronizationExamples.RunLockExample()}");
+Console.WriteLine($"Monitor           -> лічильник = {SynchronizationExamples.RunMonitorExample()}");
+Console.WriteLine($"Interlocked       -> лічильник = {SynchronizationExamples.RunInterlockedExample()}");
+Console.WriteLine($"Mutex             -> лічильник = {SynchronizationExamples.RunMutexExample()}");
+
+var maxConcurrent = await SynchronizationExamples.RunSemaphoreExampleAsync(parallelTasks: 12, maxConcurrent: 3);
+Console.WriteLine($"SemaphoreSlim     -> макс. одночасних потоків спостерігалось = {maxConcurrent} (ліміт 3)");
+
+var aResults = SynchronizationExamples.RunAutoResetEventExample();
+Console.WriteLine($"AutoResetEvent    -> прийнято сигналів = {aResults}");
+
+var mResults = SynchronizationExamples.RunManualResetEventExample(waiters: 5);
+Console.WriteLine($"ManualResetEvent  -> розблоковано потоків = {mResults}");
+
+var (reads, writes) = SynchronizationExamples.RunReaderWriterLockExample();
+Console.WriteLine($"ReaderWriterLock  -> читань = {reads}, записів = {writes}");
 
 PrintHeader("Демонстрацію завершено успішно!");
 
