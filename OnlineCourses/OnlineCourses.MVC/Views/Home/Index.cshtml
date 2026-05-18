@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "OnlineCourses MVC";
+}
+
+<div class="text-center">
+    <h1 class="display-4">OnlineCourses</h1>
+    <p class="lead">CRUD-вебзастосунок на ASP.NET Core MVC поверх контексту БД із лабораторної №3.</p>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Інструктори</h5>
+                <p class="card-text">Перегляд, додавання, редагування та видалення інструкторів.</p>
+                <a asp-controller="Instructors" asp-action="Index" class="btn btn-primary">Перейти</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Студенти</h5>
+                <p class="card-text">Перегляд, додавання, редагування та видалення студентів.</p>
+                <a asp-controller="Students" asp-action="Index" class="btn btn-primary">Перейти</a>
+            </div>
+        </div>
+    </div>
+</div>
