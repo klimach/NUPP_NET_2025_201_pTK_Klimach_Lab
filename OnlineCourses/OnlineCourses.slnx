@@ -2,6 +2,8 @@
   <Project Path="OnlineCourses.Common/OnlineCourses.Common.csproj" />
   <Project Path="OnlineCourses.Console/OnlineCourses.Console.csproj" />
   <Project Path="OnlineCourses.Infrastructure/OnlineCourses.Infrastructure.csproj" />
+  <Project Path="OnlineCourses.MVC/OnlineCourses.MVC.csproj" />
   <Project Path="OnlineCourses.Nosql/OnlineCourses.Nosql.csproj" />
+  <Project Path="OnlineCourses.REST/OnlineCourses.REST.csproj" />
   <Project Path="OnlineCourses.Tests/OnlineCourses.Tests.csproj" />
 </Solution>

@@ -1,0 +1,35 @@
+@model OnlineCourses.Infrastructure.Models.InstructorModel
+
+@{
+    ViewData["Title"] = "Деталі інструктора";
+}
+
+<h1>Інструктор</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(model => model.FullName)</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(model => model.FullName)</dd>
+
+    <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Email)</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(model => model.Email)</dd>
+
+    <dt class="col-sm-3">Курси</dt>
+    <dd class="col-sm-9">
+        @if (Model.Courses.Any())
+        {
+            <ul>
+                @foreach (var c in Model.Courses)
+                {
+                    <li>@c.Title (@c.DurationHours год, @c.Price.ToString("C"))</li>
+                }
+            </ul>
+        }
+        else
+        {
+            <em>немає закріплених курсів</em>
+        }
+    </dd>
+</dl>
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Редагувати</a>
+<a asp-action="Index" class="btn btn-secondary">Назад</a>
